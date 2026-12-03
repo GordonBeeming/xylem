@@ -91,9 +91,23 @@ export function storedTinaBranch(
 ): string {
   if (!storage) return "";
   try {
-    return decodeBranchName(storage.getItem(TINA_CURRENT_BRANCH_STORAGE_KEY));
+    return decodeBranchName(parseStoredBranch(storage.getItem(TINA_CURRENT_BRANCH_STORAGE_KEY)));
   } catch {
     return "";
+  }
+}
+
+/**
+ * Tina stores the branch with JSON.stringify, so the value is `"gb/x"` with
+ * the quotes. Older or hand-written values are the bare name; use those as is.
+ */
+function parseStoredBranch(value: string | null): string {
+  if (!value) return "";
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return typeof parsed === "string" ? parsed : value;
+  } catch {
+    return value;
   }
 }
 

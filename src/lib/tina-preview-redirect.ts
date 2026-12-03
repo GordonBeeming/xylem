@@ -47,7 +47,7 @@ export function isSafeBranchName(branch: string | null | undefined): branch is s
   if (branch.startsWith("/") || branch.endsWith("/")) return false;
   if (branch.startsWith("-") || branch.endsWith(".")) return false;
   if (branch.includes("..") || branch.includes("//")) return false;
-  return branch.split("/").every((part) => part !== "" && part !== "." && !part.endsWith(".lock"));
+  return branch.split("/").every((part) => part !== "" && !part.startsWith(".") && !part.endsWith(".lock"));
 }
 
 /**
@@ -56,8 +56,8 @@ export function isSafeBranchName(branch: string | null | undefined): branch is s
  * Accepts `/`, `/about`, `/blog/<date>/<slug>` and the other site sections,
  * and a bare `YYYY-MM-DD/<slug>` (treated as a blog post). Anything after a
  * `?` or `#` is dropped. Schemes, protocol-relative URLs, backslashes,
- * whitespace, control characters and `..` segments (also percent-encoded)
- * are rejected.
+ * whitespace, control characters and `..` segments (also percent-encoded, and
+ * double-encoded) are rejected.
  */
 export function safeSitePath(uri: string | null | undefined): string | null {
   let raw = uri ?? "";
@@ -89,6 +89,7 @@ export function safeSitePath(uri: string | null | undefined): string | null {
     if (
       decoded === "." ||
       decoded === ".." ||
+      decoded.includes("%") ||
       decoded.includes("/") ||
       decoded.includes("\\") ||
       CONTROL_OR_SPACE.test(decoded)

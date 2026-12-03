@@ -34,6 +34,9 @@ describe("isSafeBranchName", () => {
     assert.equal(isSafeBranchName("name."), false);
     assert.equal(isSafeBranchName("feature.lock"), false);
     assert.equal(isSafeBranchName("a.lock/b"), false);
+    assert.equal(isSafeBranchName(".hidden"), false);
+    assert.equal(isSafeBranchName("feature/.hidden"), false);
+    assert.equal(isSafeBranchName("release/1.2.3"), true);
   });
 
   it("caps the length", () => {
@@ -78,7 +81,7 @@ describe("safeSitePath", () => {
   });
 
   it("rejects traversal, including percent-encoded", () => {
-    for (const uri of ["/blog/../admin", "/blog/..", "/blog/./x", "/blog/%2e%2e/admin", "/blog/%2E%2E/x", "/blog/a%2Fb", "/blog/a%5Cb", "/blog//x", "/blog/a/../../x"]) {
+    for (const uri of ["/blog/../admin", "/blog/..", "/blog/./x", "/blog/%2e%2e/admin", "/blog/%2E%2E/x", "/blog/%252e%252e/api/preview/exit", "/blog/%252e", "/blog/a%252Fb", "/blog/a%2Fb", "/blog/a%5Cb", "/blog//x", "/blog/a/../../x"]) {
       assert.equal(safeSitePath(uri), null, uri);
     }
   });

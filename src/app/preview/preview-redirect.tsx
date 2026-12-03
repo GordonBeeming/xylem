@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { decodeBranchName } from "@/lib/tina-preview-mode-core";
 import {
   TINA_CURRENT_BRANCH_STORAGE_KEY,
@@ -17,6 +17,7 @@ import {
  */
 export function PreviewRedirect() {
   const searchParams = useSearchParams();
+  const failureRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     const { branch, destination } = parsePreviewRequest({
@@ -32,16 +33,25 @@ export function PreviewRedirect() {
         );
       } catch (error) {
         console.warn("Unable to store the Tina branch:", error);
+        failureRef.current?.removeAttribute("hidden");
+        return;
       }
     }
 
     window.location.replace(destination);
   }, [searchParams]);
 
-  return <PreviewMessage />;
+  return (
+    <PreviewMessage>
+      <p ref={failureRef} role="alert" hidden className="mt-3">
+        This browser blocked saving the branch, so the editor was not opened. You
+        can still switch branch in the admin.
+      </p>
+    </PreviewMessage>
+  );
 }
 
-export function PreviewMessage() {
+export function PreviewMessage({ children }: { children?: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-xl px-6 py-24 text-center">
       <p className="eyebrow">Visual editor</p>
@@ -49,6 +59,7 @@ export function PreviewMessage() {
       <p className="mt-3" style={{ color: "var(--text-muted)" }}>
         If nothing happens, <a href="/admin/">open the admin</a>.
       </p>
+      {children}
     </div>
   );
 }

@@ -188,6 +188,17 @@ describe("branchForDraftMode", () => {
     assert.equal(branchForDraftMode({ getBranch: () => "" }, "", storage), "gb/stored");
     assert.equal(storedTinaBranch({ getItem: () => "gb%2Fstored" }), "gb/stored");
   });
+
+  it("reads the JSON string Tina stores, and falls back to a bare value", () => {
+    assert.equal(storedTinaBranch({ getItem: () => JSON.stringify("gb/stored") }), "gb/stored");
+    assert.equal(storedTinaBranch({ getItem: () => JSON.stringify("gb%2Fstored") }), "gb/stored");
+    assert.equal(storedTinaBranch({ getItem: () => "gb/stored" }), "gb/stored");
+    assert.equal(storedTinaBranch({ getItem: () => "123" }), "123");
+    assert.equal(storedTinaBranch({ getItem: () => "{not json" }), "{not json");
+    assert.equal(storedTinaBranch({ getItem: () => null }), "");
+    assert.equal(storedTinaBranch({ getItem: () => '""' }), "");
+    assert.equal(storedTinaBranch({ getItem: () => "" }), "");
+  });
 });
 
 describe("reloadSameOriginPreviewIframes", () => {

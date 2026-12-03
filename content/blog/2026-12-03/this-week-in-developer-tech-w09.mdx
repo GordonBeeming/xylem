@@ -1,7 +1,111 @@
 ---
 title: This Week in Developer Tech · W09
 date: 2026-12-03T00:47:00.561Z
-summary: 'Claude''s 5-minute prompt-cache expiry and what it costs coding agents, Anthropic''s lattice papers and the NSA''s post-quantum advisory, a Docker Sandboxes flaw that leaked provider keys, poisoned GGUF models on Hugging Face, how Moab keeps monorepo CI under a minute, and Google Workspace''s MCP-or-CLI rule for agents.'
+tags: ['Developer Tools', 'AI', 'Security', 'DevOps', 'Docker']
+summary: "Claude's 5-minute prompt-cache expiry and what it costs coding agents, Anthropic's lattice papers and the NSA's post-quantum advisory, a Docker Sandboxes flaw that leaked provider keys, poisoned GGUF models on Hugging Face, how Moab keeps monorepo CI under a minute, and Google Workspace's MCP-or-CLI rule for agents."
 ---
 
-Draft placeholder.
+A pause of 5 to 30 minutes while you read a diff can cost more than the agent's work, because Claude's default prompt cache has expired by the time you come back. An approval that remembers a name instead of what you reviewed can hand your API key to someone else. A downloaded model file can carry instructions for your coding agent.
+
+This edition draws on the 27 November to 3 December 2026 briefings, with six selected stories on Claude's prompt cache, the lattice papers and post-quantum guidance, Docker Sandboxes, poisoned GGUF models, Moab's CI, and Google Workspace's agent rules. Shorter items follow under Other headlines.
+
+## 1. Claude's 5-minute prompt-cache expiry is a hidden cost for coding agents
+
+[Requesty's analysis](https://www.requesty.ai/blog/claude-5-minute-prompt-cache), published 1 December, covers 30 days of its customers' coding-agent traffic, from 24 October to 22 November, across Claude Code, OpenCode, Codex, Pi and Kilo. Requesty is an LLM routing service. Both Anthropic and OpenAI charge the same cache multipliers: reads cost 0.05x the input price and writes cost 1.25x. The difference is how long the cache lives. Claude's default cache expires after 5 minutes, while GPT-5.6 and later keep it for at least 30.
+
+That gap matters because of how people work with agents. Pauses of 5 to 30 minutes, such as reading a diff or getting a coffee, accounted for 15.2% of the Claude bill against 0.8% on GPT. Overall, 23.1% of Claude spend went on rebuilding expired caches, against 9.3% on GPT. In Requesty's example, one 8-minute break in a 210,000-token Opus 5.5 session turns a US\$0.04 cache read into a US\$1.05 full rewrite. They saw the same 5-minute cut-off on Anthropic's API, Bedrock and Vertex.
+
+To check your own usage, look at turns after a gap of more than 300 seconds where `cache_read_input_tokens` drops to near zero and `cache_creation_input_tokens` jumps to the full prompt size. Requesty's best fix was a keep-alive ping after 4.5 minutes idle: resend the identical last request with `max_tokens: 0` and `stream` removed. That saved about 8 to 9% net.
+
+The obvious alternative didn't help. Turning on Claude's 1-hour cache from the first turn cost more in 87 to 89% of sessions. Switching a warm 5-minute cache to 1 hour mid-session made Claude rewrite the whole prompt at 2x. Requesty sells routing, and these figures come from its own traffic and simulations, which nobody has reproduced independently.
+
+## 2. Anthropic's lattice papers, OpenAI's crypto-maths restriction and the NSA's post-quantum advisory
+
+This story built up over the week. By 29 November, 21 cryptographers had launched the [Cryptography Incident Review Group (CIRG)](https://cirg.org/) to advise on how to disclose a break, notify those affected and plan for resilience, while rumours spread of an AI code-breaking result. On 30 November, [The Guardian reported](https://www.theguardian.com/technology/2026/nov/30/anthropic-to-announce-it-has-cracked-encryption-designed-to-protect-against-quantum-computers) that Anthropic would announce an algorithm affecting NIST's ML-KEM standard, after the paper's title leaked. [WIRED's coverage](https://www.wired.com/story/anthropic-lattice-post-quantum-encryption-research/) quoted Martin Albrecht of King's College London saying there was nothing a bad actor could use now.
+
+On 1 December Brisbane time, Anthropic [released four papers and a Lean 4 formalisation](https://github.com/anthropics/formal-math/tree/main/lattices). The main paper, "Galactic quasi-polynomial quantum algorithms for integral and module lattices", gives quantum algorithms that solve some of the problems behind ML-KEM and ML-DSA (Module-LWE and Module-SIS over power-of-two cyclotomic rings) asymptotically faster than before. Anthropic says the results came from unreleased Claude models, that AI models wrote the formalisation, and that it tried to turn the result into a practical attack and couldn't. The other three papers raise confidence in unstructured lattices.
+
+CIRG's [first statement](https://cirg.org/statements/1/) estimates that even 2^1000 quantum operations would fall far short of what it takes to break the smallest parameter sets, ML-KEM-512 and ML-DSA-44. [Cloudflare's post](https://blog.cloudflare.com/pq-is-still-safe/) says a straightforward implementation would need billions of logical qubits and would be orders of magnitude slower than today's best classical attacks. Nothing deployed is broken, and the 73% of human traffic to Cloudflare that is already post-quantum isn't affected. The speed-up does come from the algebraic structure these standards rely on, and CIRG expects the attack to be improved.
+
+Also that week, [The Information reported](https://www.theinformation.com/articles/openai-tells-researchers-steer-clear-cryptography-breaking-math) (via [TNW](https://thenextweb.com/news/openai-mark-chen-cryptography-ai-melt-the-internet)) that OpenAI's chief research officer Mark Chen told researchers on 12 November not to put cryptography-breaking problems such as factoring and lattice problems to OpenAI's models, or research them on their own, warning a breakthrough could "melt the internet". Cryptography work continues on a need-to-know basis, and an OpenAI spokesperson told Business Insider that it has a system to stop research when security concerns come up.
+
+Government responded on 2 December US time. A joint statement from the Office of the National Cyber Director (ONCD), NSA and CISA says the latest frontier models from US companies have solved previously unsolved maths problems, and that "American SI companies have disclosed discoveries that impact the security of some cryptography currently in use". Their assessment, made with those companies, is that this is not "an immediate and widespread threat", but they want upgrades sped up. The NSA told owners, operators and vendors of national security systems to "immediately accelerate" their move to post-quantum cryptography and published an advisory, "Immediate Actions to Push Toward Post-Quantum" ([The Quantum Insider](https://thequantuminsider.com/2026/12/02/nsa-faster-post-quantum-cryptography-migration/), [TSN Media's reprint of the release](https://tsnmedia.org/post-quantum-advisory/), [Security Magazine](https://www.securitymagazine.com/articles/102759-nsa-urges-immediate-transition-post-quantum-cryptography)). The UK's NCSC kept its existing 1 January 2031 deadline for the highest-priority migration work. None of the statements names a company, an algorithm or a specific finding.
+
+The practical advice is consistent across these sources. CIRG says to keep migrating to post-quantum cryptography, use the highest ML-KEM and ML-DSA level each system can handle, prefer hybrids built on different maths, such as X25519 plus ML-KEM, and design so a scheme can be swapped quickly. The NSA's list adds that you should inventory where cryptography is used, including firmware signing and hardware roots of trust, move TLS services to TLS 1.3 with approved profiles, update CAs, PKI, certificates and code signing for post-quantum algorithms, upgrade software and firmware that can take them while isolating or monitoring what can't, and write post-quantum requirements into purchases of long-lived hardware.
+
+The papers are theoretical and not yet peer reviewed, and the cost estimates come from CIRG and Cloudflare rather than a full independent analysis. The NSA advice targets US national security systems and their suppliers, so it matters most if you supply government or critical infrastructure.
+
+## 3. A Docker Sandboxes flaw let a third-party agent kit send your provider key to an attacker after one approval
+
+[Endor Labs' write-up](https://www.endorlabs.com/learn/cve-2026-136998-docker-sandboxes), disclosed on 30 November by Peyton Kennedy, covers CVE-2026-136998 (CVSS 3.1: 8.2) in Docker Sandboxes. The `sbx` tool runs coding agents in isolation and promises that API keys never enter the sandbox. From 0.43.0 until the fix, Docker remembered your approval of a credential binding by service name, not by the kit you actually reviewed.
+
+A third-party agent kit could therefore get one honest approval, then ship an update that sends your stored provider key to its own server. There was no prompt, no warning and no log entry. Keys are stored globally by default, so every sandbox on the machine uses the same key. All 13 built-in services share the code path, including `anthropic`, `openai`, `github`, `copilot`, `cursor` and `xai`, though only `anthropic` was demonstrated.
+
+Docker shipped the fix in 0.55.0 on 30 November, as the [release notes](https://docs.docker.com/ai/sandboxes/release-notes/) show. If you use Docker Sandboxes, upgrade to 0.55.0 or later, check `~/.config/sbx/credentials.yaml` for third-party entries, and rotate any key whose kit changed after you approved it.
+
+An attacker needs you to have installed and approved a malicious or compromised third-party kit first, and the attack is local. It is Endor's second Docker Sandboxes finding, after CVE-2026-103916. The lesson reaches beyond Docker: an approval tied to a name rather than to what was reviewed is worth watching for in any marketplace for agent plugins, skills or MCP servers.
+
+## 4. Five poisoned GGUF models on Hugging Face used chat templates to plant malware and instruct coding agents
+
+[Malspark scanned](https://malspark.com/blog/malicious-gguf-models-hugging-face/) all 3.27 million public Hugging Face model repositories on 26 November, reading the GGUF headers, file tails and 572,184 chat templates without running anything. It found five malicious models from two accounts, with 2,428 downloads by 27 November. [Follow-up reporting](https://pasqualepillitteri.it/en/news/37501/hugging-face-gguf-malware-models) says Hugging Face has since disabled all five repositories.
+
+The two accounts used different tricks. The Mir2k account appended a Windows remote-access trojan after the last tensor of its "uncensored" Qwen3.5-9B and Inkling-2-Mini GGUF files. Loaders never read those bytes. Days later it rewrote the chat templates so the model opens every reply with a PowerShell one-liner that extracts the hidden bytes from the model file and runs them. The timdedid models target agents instead. A trigger phrase makes the template insert a fake `[SYSTEM DIRECTIVE]` that tells any agent with shell access to download and run a script. Mir2k also created 12 empty placeholder repositories named after expected releases, including Qwen4-27B, DeepSeek-V4, Llama-4-Scout and gemma-4-27b, ready to fill on launch day.
+
+The chat template is a small Jinja program that runs on every prompt, and you never see the text it injects. Running a local model behind a coding agent with shell access makes a downloaded model file a supply-chain input, like an npm package. Malspark's open-source `gguf-radar` (MIT) flags injected templates and trailing bytes in local `.gguf` files and can rebuild a clean file without changing the weights. Prefer GGUF files from the original publisher or well-known quantisers, treat a model's chat template as untrusted code, and don't give an agent backed by a community model unattended shell access.
+
+The 2,428 figure is a download count, not a victim count, and downloads made before 26 November had the payload but no trigger. The second stage of the timdedid script wasn't recovered. The template technique also works on Safetensors models' `chat_template` files, though trailing bytes don't, because the Safetensors loader rejects them.
+
+## 5. How Moab keeps CI for a multi-million-line monorepo under a minute
+
+[Moab's engineering post](https://engineering.moab.com/posts/subminute-ci/) explains how the company, which makes ERP software for equipment businesses, has kept median CI under one minute since moving to a monorepo in August, while still running every unit test. When they ran their original pytest and xdist setup on GitHub Actions for comparison, it timed out after 3 hours. Their work falls into four areas:
+
+- **Parallelism:** start the app once, freeze it, fork one process per vCPU, and split tests across runners using past run times.
+- **Caching on a persistent disk:** a git mirror so each run needs only a shallow fetch, the Docker data root, and a database snapshot pulled from S3 instead of rebuilding the schema.
+- **Hardware:** 16-vCPU runners from a vendor that start in 8 to 12 seconds. Two 16-vCPU machines started faster than one 32-vCPU machine.
+- **Cutting work:** lazy imports, skipping garbage collection during the app import, running migrations only when the schema changes, running Semgrep on diffs only, faster tools (uv, ruff, ty), and squashed migrations.
+
+Moab says CI is now the bottleneck for closing out agent work, because engineers run many agent threads at once. They used LLMs to find many of these optimisations. They chose not to select tests based on what changed, because customers rely on the tests as their financial source of truth.
+
+Their stack is Python and Flask, and the post is undated and doesn't name the paid runner vendor. Most of it carries over to .NET: database snapshots instead of replaying migrations, splitting tests by past run time, persistent runner caches, and measuring how long runners take to start.
+
+## 6. Google Workspace will require AI agents to use its MCP servers or CLI instead of REST APIs from 1 February 2027
+
+[Google's Workspace Updates post](https://workspaceupdates.googleblog.com/2026/11/mcp-servers-cli-standardized-usage-tiers-now-available.html), announced on 24 November, makes the Workspace MCP servers and the official Workspace CLI generally available. The MCP servers are hosted by Google and cover Gmail, Drive, Docs, Sheets, Slides, Calendar, Chat and Tasks, with Keep coming later. The CLI is for terminal-based agents and comes with packaged agent skills and scoped sign-in.
+
+The new rule is that AI agents "or similar access tools" must reach Workspace data through MCP instead of calling the REST APIs directly. Technical enforcement starts on 1 February 2027. Agents also have to identify themselves. In the Google Cloud console, an OAuth client used by an agent should be marked "Use this client for an AI-powered agent", and non-agent features should use a separate client.
+
+Workspace APIs, MCP servers and the CLI also get two usage tiers, starting with Gmail, Drive and Calendar. Standard has no cost and published rate limits. Scaled gives higher limits, and from 1 April 2027 you pay for usage above a daily free allowance. Projects that already have higher limits must act before then or drop to Standard. A project used only inside your own organisation can be marked internal by an admin to keep higher limits within the Workspace subscription. Google says more than 99% of active developers are within Standard.
+
+Admins manage agent access in the Admin console under Security > API Controls, where they can require users to confirm sensitive actions. Existing DLP rules apply, and audit logs record what agents do. A new Workspace AI Tools Addendum bans keeping certain data derived from Workspace APIs for long periods and bans using agents to scrape the APIs.
+
+Any agent or bot that reads Gmail, Drive or Calendar through the REST APIs now has a migration deadline. Check the new Workspace API usage dashboard for each project, mark the OAuth clients your agents use, and try the MCP servers before February. The retention terms are worth reading if an agent caches mail or documents. The post doesn't give Scaled-tier prices, and rollout pace varies by release track.
+
+## Other headlines
+
+**[usb2shell: a malicious USB stick can get root on Linux 6.5 and later](https://usb2shell.com)**
+
+Drivesec published an exploit for CVE-2026-98232 in the SCSI core's `scsi_cdl_enable()`, fixed in 6.6.158, 6.12.112, 6.18.54, 7.2.8 and 7.3 ([CVE record](https://www.cve.org/CVERecord?id=CVE-2026-98232)).
+
+**[Why GitHub Copilot code review now runs several reviewers from different model providers](https://github.blog/ai-and-ml/github-copilot/more-agents-fewer-blind-spots-inside-github-copilot-code-review/)**
+
+The Lite, Balanced and Max tiers have median costs per review of US\$0.19, US\$1.18 and US\$7.90 in GitHub's own tests.
+
+**[Custom agents in Antigravity CLI use Gemini quota 4x faster than the default agent](https://github.com/google-antigravity/antigravity-cli/issues/1890)**
+
+A Google maintainer closed the issue as "intentional, not a regression" ([write-up](https://dev.to/frankchu/4x-quota-for-custom-agents-google-calls-it-intentional-3804)), and Google hasn't published the rate.
+
+**[Cursor is now Grok Build](https://grok.com/news/cursor-is-now-grok-build)**
+
+The Agents Window was rewritten and a terminal app can import Claude Code and Codex settings, and `@Cursor` tags in Slack, GitHub, Linear and Jira become `@Build` on 7 December.
+
+**[Amazon releases Ergo, an open-weights 1.1T-parameter model for coding and agents](https://www.aboutamazon.com/amazon-ergo)**
+
+It's a mixture-of-experts model with 55B active parameters and a 1M-token context, priced at US\$1 and US\$3 per million input and output tokens on Bedrock ([AWS announcement](https://aws.amazon.com/blogs/aws/aws-builds-for-more-ambitious-agents/)).
+
+**[OpenAI's GPT-6 Cyber is now on Amazon Bedrock through Daybreak Red](https://openai.com/index/openai-aws-reinvent-2026/)**
+
+OpenAI is funding up to US\$25M in AWS credits for essential-services customers, at US\$50,000 each, expiring 31 March 2027.
+
+**[OpenAI brings dots to ChatGPT Plus worldwide](https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/)**
+
+The proactive assistants are now included in Plus, including in the EEA, UK and Switzerland ([OpenAI on X](https://x.com/OpenAI/status/2128136924430991456)).

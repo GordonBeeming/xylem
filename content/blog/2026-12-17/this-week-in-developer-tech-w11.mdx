@@ -67,4 +67,58 @@ LLM help is still allowed. Before you ask for a review, you self-review the code
 
 If you send a change to Go, write that opening summary yourself and be ready to walk a reviewer through every line you want them to read. If you maintain another project that takes outside pull requests, the part you can copy is the close-without-review rule, next to an explicit allowance for work marked unfinished. The Go team calls this its current answer, and says it will likely need to revisit the policy as the tools change. The 30% figure is the project's own count of casual contributions. It doesn't measure how much of that code an LLM wrote.
 
+## Other headlines
+
+**[Cloudflare will return a DNS error from 1.1.1.1 to Belgian IP addresses from 2 January 2027](https://blog.cloudflare.com/1111-withdrawal-from-belgium/)**
+
+If you support offices or devices in Belgium, find hardcoded 1.1.1.1 settings in routers, containers, CI runners, and firmware before January.
+
+**[Cloudflare open-sources Infire, its Rust inference engine, as a research reference](https://blog.cloudflare.com/open-sourcing-infire/)**
+
+Cloudflare calls it a research project a generation behind on newer models, and points to the write-up on splitting prefill from decode.
+
+**[Cryptographers ask Anthropic and OpenAI for research access to frontier models](https://cryptography-letter.ai/)**
+
+Signers including Dan Boneh and Joan Daemen say the new limits on cryptography work slow defenders, who they argue need the same models attackers can reach elsewhere.
+
+**[Vite dev-server remote code execution, CVE-2026-140097, fixed in 8.3.7, 8.2.5, 8.1.7, 7.3.8, and 6.4.6](https://github.com/advisories/GHSA-p4f5-76q4-ffq7)**
+
+Palo Alto Networks Unit 42 says this critical flaw is being exploited, so upgrade any network-exposed Vite dev server.
+
+**[Cloudflare will reissue managed certificates off P-256 chains by 15 January](https://blog.cloudflare.com/pq-your-domain/)**
+
+There is nothing to do when Cloudflare manages the edge certificate, and an uploaded certificate may need replacing by 23 February.
+
+**[Amazon is using AI to rewrite Java services in Rust because memory is scarce](https://www.digitaltoday.co.kr/en/view/137233/amazon-rewrites-java-software-in-rust-amid-memory-shortages)**
+
+An AWS executive says the language switch alone saves 10 to 30% of RAM, and those figures are Amazon's, with no published per-service benchmarks.
+
+**[Cloudflare will share page insights with search and AI services from 15 January unless you turn it off](https://blog.cloudflare.com/ai-discovery/)**
+
+The setting is on by default and shares addresses and status counts, and turning it off stops new sharing without recalling what was already sent.
+
+**[NemesIIS exploitation is speeding up, including a reported AI-agent attack on US government servers](https://www.securityweek.com/us-government-servers-hacked-via-nemesiis-flaw-in-ai-driven-attacks/)**
+
+Patch internet-facing ASP.NET on .NET Framework and restart it, then rotate session keys, because patching doesn't remove an attacker who is already in.
+
+**[OpenAI used an internal model to make an NGINX HTTP/2 exploit reliable (CVE-2026-123007)](https://openai.com/index/dynamic-weird-machine-programming/)**
+
+Check NGINX in front of your apps, including copies inside containers, because F5 fixed it in Open Source 1.31.9 and 1.30.7, and the result is OpenAI's own test with a model the public can't use.
+
+**[Hostile Harbor took over more than 2,800 Microsoft 365 accounts and adds its own authenticator](https://www.bleepingcomputer.com/news/security/hostile-harbor-phishing-kit-hijacks-microsoft-365-accounts-in-seconds/)**
+
+Look for a new authenticator named "NO_DEVICE", because a password reset leaves that registration in place.
+
+**[Anthropic raises its AI R&D risk rating to uncertain and delays the next pretraining run until January](https://www.anthropic.com/news/risk-report-updates)**
+
+Misalignment risk stays low, and the R&D change is mainly because Anthropic doesn't think any lab can stop well-resourced attackers from stealing model weights.
+
+**[Anthropic says it runs about 43,000 agents for about 5,300 staff](https://www.anthropic.com/institute/scaling-agents)**
+
+One team's agents built their own approval paperwork, so if you run multi-agent setups, measure finished work rather than message volume.
+
+**[Anthropic launches Sign in with Claude in beta for plugins, apps, and websites](https://claude.com/resources/articles/connect-plugins-with-claude-account)**
+
+Claude becomes an identity provider on Free, Pro, Max, Ultra, and Team plans, which matters if you ship a plugin that needs a sign-in.
+
 Run `/eval-builder` on one repository whose history includes bug fixes, check the pull requests it proposes, and read which known bugs `/code-review` missed before you add a rule to `REVIEW.md`.

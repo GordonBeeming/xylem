@@ -134,6 +134,7 @@ export function CommandPalette({
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 autoComplete="off"
+                autoFocus
               />
             </div>
 
